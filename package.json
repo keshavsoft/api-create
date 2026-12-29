@@ -1,7 +1,7 @@
 {
   "name": "api-create",
-  "version": "1.0.1",
-  "description": "Zero-dependency node:http CLI server that auto-mounts end-points.js routes for safe folder and file creation inside process.cwd().",
+  "version": "1.1.0",
+  "description": "Zero-dependency node:http CLI server with a launchpad UI that auto-mounts end-points.js routes for safe folder and file creation inside process.cwd().",
   "type": "module",
   "bin": {
     "api-create": "./bin/cli.js"
@@ -12,6 +12,7 @@
     "app.js",
     "api",
     "lib",
+    "public",
     "README.md"
   ],
   "scripts": {

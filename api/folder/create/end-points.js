@@ -1,5 +1,5 @@
 import { mkdir, stat } from "node:fs/promises";
-import { resolveSafePath } from "../resolveSafePath.js";
+import { resolveSafePath } from "../../resolveSafePath.js";
 
 function sendJson(res, status, payload) {
   res.writeHead(status, { "Content-Type": "application/json" });

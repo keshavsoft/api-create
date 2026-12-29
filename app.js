@@ -6,6 +6,7 @@ import { mountEndpoints } from "./lib/fileRouter.js";
 
 const packageDir = dirname(fileURLToPath(import.meta.url));
 const apiDir = resolve(packageDir, "api");
+const publicDir = resolve(packageDir, "public");
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -62,7 +63,6 @@ async function tryServeStatic(publicDir, pathname, res) {
 
 export async function createApp({ rootDir = process.cwd() } = {}) {
   const resolvedRootDir = resolve(rootDir);
-  const publicDir = resolve(resolvedRootDir, "public");
   const routes = [];
   const app = {
     get: (path, handler) => routes.push({ method: "GET", path, handler }),

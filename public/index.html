@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>api-create</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <h1>api-create</h1>
+      <p class="subtitle">Create folders and files inside the active project directory.</p>
+    </header>
+
+    <section class="card" aria-labelledby="folder-heading">
+      <h2 id="folder-heading">Folder</h2>
+      <form id="folder-form" action="/api/folder/create" method="POST" aria-labelledby="folder-heading" novalidate>
+        <div class="field">
+          <label for="folder-path">Folder path</label>
+          <input
+            type="text"
+            id="folder-path"
+            name="path"
+            placeholder="e.g. routes/users"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            aria-describedby="folder-status"
+          >
+        </div>
+        <button type="submit">Create Folder</button>
+        <output id="folder-status" class="status" role="status" aria-live="polite" for="folder-path"></output>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="file-heading">
+      <h2 id="file-heading">File</h2>
+      <form id="file-form" action="/api/file/create" method="POST" aria-labelledby="file-heading" novalidate>
+        <div class="field">
+          <label for="file-path">File path</label>
+          <input
+            type="text"
+            id="file-path"
+            name="path"
+            placeholder="e.g. routes/users/end-points.js"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="done"
+            aria-describedby="file-status"
+          >
+        </div>
+        <button type="submit">Create File</button>
+        <output id="file-status" class="status" role="status" aria-live="polite" for="file-path"></output>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
