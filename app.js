@@ -1,11 +1,11 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, resolve, sep } from "node:path";
+import { dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { mountEndpoints } from "./lib/fileRouter.js";
 
-const port = Number(process.env.PORT || 3005);
-const rootDir = resolve(process.cwd());
-const publicDir = resolve(rootDir, "public");
+const packageDir = dirname(fileURLToPath(import.meta.url));
+const apiDir = resolve(packageDir, "api");
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -14,29 +14,6 @@ const mimeTypes = {
   ".svg": "image/svg+xml",
   ".png": "image/png",
   ".ico": "image/x-icon"
-};
-const routes = [];
-const app = {
-  get: (path, handler) => routes.push({
-    method: "GET",
-    path,
-    handler
-  }),
-  post: (path, handler) => routes.push({
-    method: "POST",
-    path,
-    handler
-  }),
-  put: (path, handler) => routes.push({
-    method: "PUT",
-    path,
-    handler
-  }),
-  delete: (path, handler) => routes.push({
-    method: "DELETE",
-    path,
-    handler
-  })
 };
 
 async function readJsonBody(req) {
@@ -65,7 +42,7 @@ function matchPath(pattern, pathname) {
   };
 }
 
-async function tryServeStatic(pathname, res) {
+async function tryServeStatic(publicDir, pathname, res) {
   const rel = pathname === "/" ? "index.html" : pathname.replace(/^\/+/, "");
   const filePath = resolve(join(publicDir, rel));
   if (filePath !== publicDir && !filePath.startsWith(publicDir + sep)) return false;
@@ -83,52 +60,81 @@ async function tryServeStatic(pathname, res) {
   }
 }
 
-const server = createServer(async (req, res) => {
-  const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
-  try {
-    for (const route of routes) {
-      if (route.method !== req.method) continue;
-      const match = matchPath(route.path, url.pathname);
-      if (!match.matched) continue;
-      if (req.method === "POST") {
-        await route.handler(req, res, await readJsonBody(req));
-      } else if (req.method === "PUT") {
-        await route.handler(req, res, await readJsonBody(req), match.id);
-      } else if (req.method === "DELETE") {
-        await route.handler(req, res, match.id);
-      } else {
-        await route.handler(req, res);
+export async function createApp({ rootDir = process.cwd() } = {}) {
+  const resolvedRootDir = resolve(rootDir);
+  const publicDir = resolve(resolvedRootDir, "public");
+  const routes = [];
+  const app = {
+    get: (path, handler) => routes.push({ method: "GET", path, handler }),
+    post: (path, handler) => routes.push({ method: "POST", path, handler }),
+    put: (path, handler) => routes.push({ method: "PUT", path, handler }),
+    delete: (path, handler) => routes.push({ method: "DELETE", path, handler })
+  };
+
+  const discoveredRoutes = await mountEndpoints({
+    app,
+    baseDir: apiDir,
+    prefix: "/api",
+    context: { rootDir: resolvedRootDir }
+  });
+
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+    try {
+      for (const route of routes) {
+        if (route.method !== req.method) continue;
+        const match = matchPath(route.path, url.pathname);
+        if (!match.matched) continue;
+        if (req.method === "POST") {
+          await route.handler(req, res, await readJsonBody(req));
+        } else if (req.method === "PUT") {
+          await route.handler(req, res, await readJsonBody(req), match.id);
+        } else if (req.method === "DELETE") {
+          await route.handler(req, res, match.id);
+        } else {
+          await route.handler(req, res);
+        }
+        return;
       }
-      return;
+      if (req.method === "GET" && await tryServeStatic(publicDir, url.pathname, res)) return;
+      res.writeHead(404, {
+        "Content-Type": "application/json"
+      });
+      res.end(JSON.stringify({
+        error: "Not found"
+      }));
+    } catch (error) {
+      res.writeHead(error instanceof SyntaxError ? 400 : 500, {
+        "Content-Type": "application/json"
+      });
+      res.end(JSON.stringify({
+        error: error.message
+      }));
     }
-    if (req.method === "GET" && await tryServeStatic(url.pathname, res)) return;
-    res.writeHead(404, {
-      "Content-Type": "application/json"
-    });
-    res.end(JSON.stringify({
-      error: "Not found"
-    }));
-  } catch (error) {
-    res.writeHead(error instanceof SyntaxError ? 400 : 500, {
-      "Content-Type": "application/json"
-    });
-    res.end(JSON.stringify({
-      error: error.message
-    }));
-  }
-});
+  });
 
-const discoveredRoutes = await mountEndpoints({
-  app,
-  baseDir: resolve(rootDir, "api"),
-  prefix: "/api",
-  context: { rootDir }
-});
+  return { server, rootDir: resolvedRootDir, routes: discoveredRoutes };
+}
 
-server.listen(port, () => {
-  console.log(`Server listening on http://localhost:${port}`);
-  console.log(`Target rootDir: ${rootDir}`);
-  for (const route of discoveredRoutes) {
-    console.log(`  ${route.method.padEnd(6)} ${route.path} -> api/${route.file}`);
-  }
-});
+export async function startServer({ rootDir = process.cwd(), port = Number(process.env.PORT || 3005) } = {}) {
+  const { server, rootDir: resolvedRootDir, routes: discoveredRoutes } = await createApp({ rootDir });
+  return new Promise((resolveStart, rejectStart) => {
+    server.once("error", rejectStart);
+    server.listen(port, () => {
+      server.off("error", rejectStart);
+      const addr = server.address();
+      const activePort = typeof addr === "object" && addr ? addr.port : port;
+      console.log(`Server listening on http://localhost:${activePort}`);
+      console.log(`Target rootDir: ${resolvedRootDir}`);
+      for (const route of discoveredRoutes) {
+        console.log(`  ${route.method.padEnd(6)} ${route.path} -> api/${route.file}`);
+      }
+      resolveStart({ server, port: activePort, rootDir: resolvedRootDir, routes: discoveredRoutes });
+    });
+  });
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (isMain) {
+  await startServer();
+}

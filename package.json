@@ -1,8 +1,42 @@
 {
   "name": "api-create",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "description": "Zero-dependency node:http CLI server that auto-mounts end-points.js routes for safe folder and file creation inside process.cwd().",
   "type": "module",
+  "bin": {
+    "api-create": "./bin/cli.js"
+  },
+  "main": "./app.js",
+  "files": [
+    "bin",
+    "app.js",
+    "api",
+    "lib",
+    "README.md"
+  ],
   "scripts": {
     "start": "node --env-file-if-exists=.env app.js"
-  }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "author": "KeshavSoft",
+  "homepage": "https://github.com/keshavsoft/api-create",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/keshavsoft/api-create.git"
+  },
+  "bugs": {
+    "url": "https://github.com/keshavsoft/api-create/issues"
+  },
+  "keywords": [
+    "api-create",
+    "node",
+    "http",
+    "npx",
+    "cli",
+    "file-router",
+    "keshavsoft"
+  ]
 }
